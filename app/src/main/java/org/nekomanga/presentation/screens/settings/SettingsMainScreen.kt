@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +56,7 @@ import org.nekomanga.presentation.screens.settings.screens.GeneralSettingsScreen
 import org.nekomanga.presentation.screens.settings.screens.LibrarySettingsScreen
 import org.nekomanga.presentation.screens.settings.screens.MangaDexSettingsScreen
 import org.nekomanga.presentation.screens.settings.screens.MergeSettingsScreen
+import org.nekomanga.presentation.screens.settings.screens.OpenedSearchResult
 import org.nekomanga.presentation.screens.settings.screens.ReaderSettingsScreen
 import org.nekomanga.presentation.screens.settings.screens.SearchableSettings
 import org.nekomanga.presentation.screens.settings.screens.SecuritySettingsScreen
@@ -74,7 +76,7 @@ fun SettingsMainScreen(
 
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
 
-    var searchText: String by remember { mutableStateOf("") }
+    var searchText: String by rememberSaveable { mutableStateOf("") }
 
     ChildScreenScaffold(
         scrollBehavior = scrollBehavior,
@@ -89,7 +91,11 @@ fun SettingsMainScreen(
     ) { contentPadding ->
         if (searchText.isNotEmpty()) {
             SearchResult(contentPadding = contentPadding, searchKey = searchText) { result ->
-                SearchableSettings.highlightKey = result.highlightKey
+                SearchableSettings.openedResult =
+                    OpenedSearchResult(
+                        pageTitle = result.settingsStringTitle,
+                        term = result.searchTerm,
+                    )
                 val route =
                     when (result.settingScreenType) {
                         SettingsScreenType.Advanced -> Screens.Settings.Advanced
@@ -307,7 +313,6 @@ private fun SearchResult(
                                     settingsStringTitle = settingsData.settingsStringTitle,
                                     settingScreenType = settingsData.settingScreenType,
                                     searchTerm = searchTerm,
-                                    highlightKey = searchKey,
                                 )
                             }
                     }
@@ -417,7 +422,6 @@ private data class SearchResultItem(
     val settingsStringTitle: String,
     val settingScreenType: SettingsScreenType,
     val searchTerm: SearchTerm,
-    val highlightKey: String,
 ) {
     fun footer(): String {
         return listOf(settingsStringTitle, searchTerm.group).mapNotNull { it }.joinToString(" → ")
